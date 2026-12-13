@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>World Live Temperature</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(135deg, #0f172a, #1e3a8a, #0284c7);
+      color: #ffffff;
+      padding: 20px;
+    }
+    .weather-box {
+      background: rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 22px;
+      padding: 32px 26px;
+      width: 100%;
+      max-width: 390px;
+      text-align: center;
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.35);
+    }
+    h1 {
+      font-size: 22px;
+      margin-bottom: 20px;
+      letter-spacing: 0.5px;
+    }
+    .search-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+    input {
+      flex: 1;
+      padding: 12px 14px;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      outline: none;
+      background: rgba(255, 255, 255, 0.9);
+      color: #0f172a;
+    }
+    button {
+      padding: 12px 18px;
+      border: none;
+      border-radius: 12px;
+      background: #f59e0b;
+      color: #0f172a;
+      font-weight: bold;
+      font-size: 15px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    button:hover {
+      background: #fbbf24;
+    }
+    .location {
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .temp {
+      font-size: 56px;
+      font-weight: bold;
+      margin: 10px 0;
+      color: #fde047;
+    }
+    .stats {
+      display: flex;
+      justify-content: space-around;
+      margin-top: 22px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.2);
+      font-size: 14px;
+    }
+    .stats span {
+      display: block;
+      font-size: 17px;
+      font-weight: bold;
+      margin-top: 4px;
+    }
+    .msg {
+      margin-top: 15px;
+      font-size: 15px;
+      color: #fca5a5;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="weather-box">
+    <h1>🌤️ Live City Temperature</h1>
+    <div class="search-bar">
+      <input type="text" id="cityInput" placeholder="Enter city (e.g. Alwar)" value="Alwar" onkeydown="if(event.key==='Enter') fetchWeather()">
+      <button onclick="fetchWeather()">Search</button>
+    </div>
+    <div id="weatherOutput">Loading...</div>
+  </div>
+
+  <script>
+    async function fetchWeather() {
+      const city = document.getElementById("cityInput").value.trim();
+      const output = document.getElementById("weatherOutput");
+
+      if (!city) {
+        output.innerHTML = "<div class='msg'>Kripya kisi city ka naam likhein.</div>";
+        return;
+      }
+
+      output.innerHTML = "<p>Checking temperature...</p>";
+
+      try {
+        const geoRes = await fetch("https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(city) + "&count=1&language=en&format=json");
+        const geoData = await geoRes.json();
+
+        if (!geoData.results || geoData.results.length === 0) {
+          output.innerHTML = "<div class='msg'>City nahi mila. Spelling check karein.</div>";
+          return;
+        }
+
+        const place = geoData.results[0];
+        const weatherRes = await fetch("https://api.open-meteo.com/v1/forecast?latitude=" + place.latitude + "&longitude=" + place.longitude + "&current=temperature_2m,relative_humidity_2m,wind_speed_10m");
+        const weatherData = await weatherRes.json();
+        const current = weatherData.current;
+
+        output.innerHTML =
+          "<div class='location'>" + place.name + (place.country ? ", " + place.country : "") + "</div>" +
+          "<div class='temp'>" + current.temperature_2m + "°C</div>" +
+          "<div class='stats'>" +
+            "<div>Humidity<span>" + current.relative_humidity_2m + "%</span></div>" +
+            "<div>Wind Speed<span>" + current.wind_speed_10m + " km/h</span></div>" +
+          "</div>";
+      } catch (error) {
+        output.innerHTML = "<div class='msg'>Network error. Internet connection check karein.</div>";
+      }
+    }
+
+    fetchWeather();
+  </script>
+
+</body>
+</html>
